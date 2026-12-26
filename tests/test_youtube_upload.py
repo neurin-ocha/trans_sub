@@ -47,8 +47,8 @@ def test_plan_costs_and_reads_only_the_language_list(files):
     )
     assert service.called() == ["i18nLanguages.list"]
     assert up.read_units == 1
-    assert up.write_units == 1600 + 50 + 2 * 400
-    assert up.total_units == 2451
+    assert up.write_units == 50 + 2 * 400
+    assert up.total_units == 851
 
 
 def test_insert_body_default_language_is_the_videos_own(files):
@@ -185,17 +185,16 @@ def test_input_errors(files, tmp_path):
     assert service.calls == []
 
 
-def test_render_shows_privacy_note_and_unknown_languages(files):
+def test_render_shows_privacy_and_unknown_languages(files):
     service = FakeYouTube(langs=["ko", "en"])
     up = make_upload(service, files["video"], META, "ko", privacy="unlisted")
     lines = render_upload(up, 9000)
     assert lines[0] == "upload song.mp4 (2.0 MB) as a new video"
     assert "  privacy: unlisted" in lines
-    assert any(line.startswith("note: an API project that has not passed") for line in lines)
+    assert "  videos.insert, resumable [1 of the 100 uploads a day]" in lines
     assert "languages YouTube does not list: ja" in lines
     assert (
-        lines[-1]
-        == "quota: 1 units to read, 1600 to write, 1601 in all (limit 9000, daily quota 10000)"
+        lines[-1] == "quota: 1 units to read, 0 to write, 1 in all (limit 9000, daily quota 10000)"
     )
 
 
@@ -221,7 +220,7 @@ def test_cli_dry_run_uploads_nothing(files, capsys):
     assert main(upload_args(files), service_factory=lambda: service) == 0
     out = capsys.readouterr().out
     assert "  en caption insert new track [400 units]" in out
-    assert "quota: 1 units to read, 2450 to write, 2451 in all" in out
+    assert "quota: 1 units to read, 850 to write, 851 in all" in out
     assert out.endswith("dry run: nothing uploaded; pass --apply to upload\n")
     assert service.called() == ["i18nLanguages.list"]
 
@@ -249,9 +248,9 @@ def test_cli_stem_defaults_to_the_file_and_missing_subs_stop(files, capsys):
 
 def test_cli_refuses_over_the_unit_limit(files, capsys):
     service = FakeYouTube()
-    args = upload_args(files, "--max-units", "2000", "--apply")
+    args = upload_args(files, "--max-units", "500", "--apply")
     assert main(args, service_factory=lambda: service, media=str, video_media=str) == 1
-    assert "the upload costs 2451 units, over --max-units 2000" in capsys.readouterr().err
+    assert "the upload costs 851 units, over --max-units 500" in capsys.readouterr().err
     assert "videos.insert" not in service.called()
 
 
