@@ -258,7 +258,7 @@ uv run trans-sub youtube upload --file song.mp4 --meta meta.json --default-lang 
 - `--default-lang`은 영상의 언어입니다. `--meta`에서 그 언어의 항목이 영상 자체의 제목과 설명이 되고, 다른 언어는 현지화가 됩니다. `--meta`에 그 언어가 있어야 합니다.
 - `--subs subs`는 모든 `subs/<stem>.<lang>.srt`를 씁니다. stem은 `--stem`을 주지 않으면 영상 파일 이름(`song`)입니다. 영상이 올라간 뒤 각각 새 자막 트랙이 됩니다.
 - `--thumb`는 썸네일을 정합니다(PNG 또는 JPEG, 2 MB까지). YouTube는 맞춤 썸네일 기능이 켜진 채널(YouTube Studio에서 전화번호 인증)에서만 받습니다.
-- 영상은 **비공개**로 올라갑니다. `--privacy unlisted`나 `public`으로 요청할 수 있지만, YouTube는 감사를 통과하지 않은 API 프로젝트가 올린 영상을 요청과 상관없이 모두 비공개로 둡니다. YouTube Studio에서 바꿉니다. `--publish-at 2026-11-25T18:00:00+09:00`은 비공개로 올리고 그 시각에 YouTube가 공개합니다.
+- 영상은 **비공개**로 올라갑니다. `--privacy unlisted`나 `public`으로 다르게 요청할 수 있습니다. `--publish-at 2026-11-25T18:00:00+09:00`은 비공개로 올리고 그 시각에 YouTube가 공개합니다.
 - `--made-for-kids`는 아동용으로 선언합니다(없으면 아동용이 아니라고 선언합니다). `--synthetic yes`는 AI 생성 음성 같은 변경되거나 합성된 콘텐츠를 선언합니다. `--category 10`은 카테고리를 정합니다(10은 음악).
 - 파일은 8 MB씩 나눠 올리며 진행률을 보여 줍니다. 영상이 올라간 뒤 단계(썸네일이나 자막)가 실패하면 오류에 새 영상 ID가 나오므로, 나머지는 `youtube push --video <id>`로 이어 갑니다.
 
@@ -274,10 +274,14 @@ uv run trans-sub youtube upload --file song.mp4 --meta meta.json --default-lang 
 | `videos.update` | 50 | 모든 제목과 설명, 한 번 |
 | `captions.insert` | 400 | 새 트랙마다 |
 | `captions.update` | 450 | 바꾸는 트랙마다 |
-| `videos.insert` | 1600 | 영상 올리기, 모든 제목과 설명 포함 |
+| `videos.insert` | 별도 한도 | 영상 올리기, 모든 제목과 설명 포함. 단위와 별개로 하루 100회 |
 | `thumbnails.set` | 50 | 썸네일 |
 
-출처: [quota 비용](https://developers.google.com/youtube/v3/determine_quota_cost). 새 트랙 17개와 메타데이터는 52 + 50 + 17 × 400 = 6902단위, 트랙 17개를 바꾸면 7752단위이므로 하루에 영상 하나의 전체 push는 들어가고 둘은 들어가지 않습니다. 썸네일과 트랙 17개를 붙여 영상을 올리면 1 + 1600 + 50 + 17 × 400 = 8451단위입니다.
+출처: [quota 비용](https://developers.google.com/youtube/v3/determine_quota_cost). 새 트랙 17개와 메타데이터는 52 + 50 + 17 × 400 = 6902단위, 트랙 17개를 바꾸면 7752단위이므로 하루에 영상 하나의 전체 push는 들어가고 둘은 들어가지 않습니다. 썸네일과 트랙 17개를 붙여 영상을 올리면 1 + 50 + 17 × 400 = 6851단위와 하루 100회 업로드 중 1회를 씁니다.
+
+## 개인정보와 약관
+
+`youtube` 명령은 YouTube API Services를 씁니다. 이 명령을 쓰면 [YouTube 서비스 약관](https://www.youtube.com/t/terms)에 동의하는 것입니다. 무엇을 읽고 쓰는지, 로그인이 어디에 저장되고 어떻게 해제하는지는 [PRIVACY.md](PRIVACY.md)(영어)에 있습니다. [Google 개인정보처리방침](http://www.google.com/policies/privacy)도 함께 적용됩니다.
 
 ## 라이선스
 

@@ -13,17 +13,14 @@ from typing import Any
 
 from trans_sub.youtube.plan import UNITS, Meta, Plan, PushError, Step, apply, check_meta
 
-UPLOAD_UNITS = {"videos.insert": 1600, "thumbnails.set": 50}
+# videos.insert has its own bucket and takes nothing from the daily units:
+# https://developers.google.com/youtube/v3/determine_quota_cost
+UPLOAD_UNITS = {"thumbnails.set": 50}
+DAILY_UPLOADS = 100
 VIDEO_SUFFIXES = {".mp4", ".mov", ".m4v", ".mkv", ".webm", ".avi", ".wmv", ".flv", ".mpg", ".mpeg"}
 THUMB_SUFFIXES = {".png", ".jpg", ".jpeg"}
 THUMB_MAX_BYTES = 2 * 1024 * 1024
 PRIVACY = ("private", "unlisted", "public")
-# YouTube keeps a video uploaded by an API project that has not passed its audit private, whatever
-# the request asks: https://developers.google.com/youtube/v3/docs/videos/insert
-UNAUDITED_NOTE = (
-    "an API project that has not passed YouTube's audit can only upload private videos; "
-    "change the privacy in YouTube Studio afterwards"
-)
 
 
 @dataclass
@@ -44,9 +41,7 @@ class Upload:
     @property
     def write_units(self) -> int:
         thumb = UPLOAD_UNITS["thumbnails.set"] if self.thumbnail else 0
-        return (
-            UPLOAD_UNITS["videos.insert"] + thumb + UNITS["captions.insert"] * len(self.subtitles)
-        )
+        return thumb + UNITS["captions.insert"] * len(self.subtitles)
 
     @property
     def total_units(self) -> int:
@@ -176,13 +171,11 @@ def render_upload(up: Upload, max_units: int) -> list[str]:
     others = sorted(lang for lang in up.meta if lang != up.default_lang)
     if others:
         lines.append(f"  localizations: {', '.join(others)}")
-    lines.append(f"  videos.insert, resumable [{UPLOAD_UNITS['videos.insert']} units]")
+    lines.append(f"  videos.insert, resumable [1 of the {DAILY_UPLOADS} uploads a day]")
     if up.thumbnail:
         lines.append(f"  thumbnail {up.thumbnail.name} [{UPLOAD_UNITS['thumbnails.set']} units]")
     for lang in sorted(up.subtitles):
         lines.append(f"  {lang} caption insert new track [{UNITS['captions.insert']} units]")
-    if up.privacy != "private" or up.publish_at:
-        lines.append(f"note: {UNAUDITED_NOTE}")
     if up.unknown_langs:
         lines.append("languages YouTube does not list: " + ", ".join(up.unknown_langs))
     lines.append(
