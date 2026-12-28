@@ -27,6 +27,20 @@ from trans_sub.youtube.upload import (
 )
 
 
+def _login_options(command: argparse.ArgumentParser) -> None:
+    command.add_argument(
+        "--auth-port",
+        type=int,
+        default=0,
+        help="Local port Google sends the login back to (default: a free one).",
+    )
+    command.add_argument(
+        "--no-browser",
+        action="store_true",
+        help="Print the login URL instead of opening a browser.",
+    )
+
+
 def parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
         prog="trans-sub youtube",
@@ -78,6 +92,7 @@ def parser() -> argparse.ArgumentParser:
     push.add_argument(
         "--token", type=Path, help=f"Token file to read and write (or {auth.TOKEN_ENV})."
     )
+    _login_options(push)
 
     up = sub.add_parser(
         "upload",
@@ -137,6 +152,7 @@ def parser() -> argparse.ArgumentParser:
     up.add_argument(
         "--token", type=Path, help=f"Token file to read and write (or {auth.TOKEN_ENV})."
     )
+    _login_options(up)
 
     meta = sub.add_parser(
         "meta",
@@ -270,7 +286,14 @@ def main(
     try:
         if args.command == "meta":
             return run_meta(args)
-        factory = service_factory or (lambda: auth.youtube_service(args.client_secret, args.token))
+        factory = service_factory or (
+            lambda: auth.youtube_service(
+                args.client_secret,
+                args.token,
+                auth_port=args.auth_port,
+                open_browser=not args.no_browser,
+            )
+        )
         if args.command == "upload":
             return run_upload(args, factory, media, video_media, image_media)
         return run_push(args, factory, media)

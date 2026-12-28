@@ -204,6 +204,14 @@ uv run trans-sub youtube push --help
 
 The first push opens a browser to log in. Pick the channel's account. Because the app is in Testing and not verified by Google, the browser warns that Google has not verified the app; continue, since it is your own client. The tool asks for one scope, `youtube.force-ssl`, which caption uploads require, and writes the token file itself (readable by you only).
 
+On a computer reached over ssh the browser is at your end, while the login comes back to a port on the computer that runs the tool. Forward a port, then run the command there with the same number and open the URL it prints:
+
+```bash
+ssh -L 8899:127.0.0.1:8899 <host>
+# then, on <host>
+uv run trans-sub youtube push --video <id> --meta meta.json --auth-port 8899 --no-browser
+```
+
 While the app is in **Testing**, Google lets the login last 7 days; after that the next push opens the browser again. Publishing the app to **In production** removes that limit; Google may then ask for app verification before it drops the warning. Sources: [OAuth for installed apps](https://developers.google.com/youtube/v3/guides/auth/installed-apps), [refresh token expiration](https://developers.google.com/identity/protocols/oauth2#expiration), [audience and test users](https://support.google.com/cloud/answer/15549945).
 
 ### Each video

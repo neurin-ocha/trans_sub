@@ -1,6 +1,7 @@
 import json
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 from fake_youtube import FakeYouTube, track, video
@@ -368,3 +369,38 @@ def test_meta_command(tmp_path, capsys):
     assert json.loads(out.read_text(encoding="utf-8"))["fr"]["description"] == "Un | discours."
     assert main(args) == 0
     assert '"title": "Morning talk"' in capsys.readouterr().out
+
+
+@pytest.mark.parametrize(
+    ("options", "port", "opens"),
+    [([], 0, True), (["--auth-port", "8899", "--no-browser"], 8899, False)],
+)
+def test_login_options_reach_the_local_server(options, port, opens, tmp_path, monkeypatch):
+    flows = pytest.importorskip("google_auth_oauthlib.flow")
+    discovery = pytest.importorskip("googleapiclient.discovery")
+    seen = {}
+
+    class Flow:
+        def run_local_server(self, **kwargs):
+            seen.update(kwargs)
+            return SimpleNamespace(to_json=lambda: "{}")
+
+    class Built(Exception):
+        pass
+
+    def build(*args, **kwargs):
+        raise Built
+
+    monkeypatch.setattr(flows.InstalledAppFlow, "from_client_secrets_file", lambda *a: Flow())
+    monkeypatch.setattr(discovery, "build", build)
+    secret = tmp_path / "client.json"
+    secret.write_text("{}", encoding="utf-8")
+    video = tmp_path / "v.mp4"
+    video.write_bytes(b"0")
+    meta = tmp_path / "meta.json"
+    meta.write_text('{"ko": {"title": "t", "description": "d"}}', encoding="utf-8")
+    args = ["upload", "--file", str(video), "--meta", str(meta), "--default-lang", "ko"]
+    args += ["--client-secret", str(secret), "--token", str(tmp_path / "token.json"), *options]
+    with pytest.raises(Built):
+        main(args)
+    assert seen == {"host": "127.0.0.1", "port": port, "open_browser": opens}
