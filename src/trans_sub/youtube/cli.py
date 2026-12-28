@@ -84,8 +84,7 @@ def parser() -> argparse.ArgumentParser:
         help="show, then with --apply make, the upload of a new video",
         description="Check the files and list what a new video's upload sends and the quota it "
         "costs. Nothing is uploaded without --apply. The video goes up private unless told "
-        "otherwise; an API project that has not passed YouTube's audit can only upload private "
-        "videos.",
+        "otherwise.",
     )
     up.add_argument("--file", type=Path, required=True, help="The video file.")
     up.add_argument(
