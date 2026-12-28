@@ -45,8 +45,18 @@ def _write_private(path: Path, text: str) -> None:
         f.write(text)
 
 
-def youtube_service(client_secret: Path | None = None, token: Path | None = None) -> Any:
-    """A YouTube Data API v3 client. The first run opens the browser to log in."""
+def youtube_service(
+    client_secret: Path | None = None,
+    token: Path | None = None,
+    *,
+    auth_port: int = 0,
+    open_browser: bool = True,
+) -> Any:
+    """A YouTube Data API v3 client. The first run logs in through the browser.
+
+    Google sends the login back to 127.0.0.1:auth_port (0 takes a free port). Without
+    open_browser the login URL is only printed.
+    """
     try:
         from google.auth.exceptions import RefreshError
         from google.auth.transport.requests import Request
@@ -73,7 +83,7 @@ def youtube_service(client_secret: Path | None = None, token: Path | None = None
                 f"{CLIENT_SECRET_ENV} (see the README, 'YouTube setup')"
             )
         flow = InstalledAppFlow.from_client_secrets_file(str(secret), SCOPES)
-        creds = flow.run_local_server(host="127.0.0.1", port=0, open_browser=True)
+        creds = flow.run_local_server(host="127.0.0.1", port=auth_port, open_browser=open_browser)
     _write_private(token_file, creds.to_json())
     return build("youtube", "v3", credentials=creds, cache_discovery=False)
 

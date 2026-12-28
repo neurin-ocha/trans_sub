@@ -205,6 +205,14 @@ uv run trans-sub youtube push --help
 
 첫 push는 로그인할 브라우저를 엽니다. 채널 계정을 고릅니다. 앱이 Testing 상태이고 Google 검증을 받지 않았으므로 브라우저가 확인되지 않은 앱이라고 경고합니다. 내 클라이언트이니 계속합니다. 도구는 자막 업로드에 필요한 범위 `youtube.force-ssl` 하나만 요청하고, 토큰 파일을 직접 씁니다(본인만 읽을 수 있음).
 
+ssh로 접속한 컴퓨터에서는 브라우저가 내 쪽에 있고, 로그인 결과는 도구를 실행하는 컴퓨터의 포트로 돌아옵니다. 포트를 넘긴 뒤 그 컴퓨터에서 같은 번호로 명령을 실행하고, 출력된 URL을 엽니다.
+
+```bash
+ssh -L 8899:127.0.0.1:8899 <host>
+# 그다음 <host>에서
+uv run trans-sub youtube push --video <id> --meta meta.json --auth-port 8899 --no-browser
+```
+
 앱이 **Testing**인 동안 로그인은 7일간 유지되고, 그 뒤 push는 다시 브라우저를 엽니다. 앱을 **In production**으로 게시하면 이 제한이 없어지고, 경고를 없애려면 Google이 앱 검증을 요구할 수 있습니다. 출처: [설치형 앱 OAuth](https://developers.google.com/youtube/v3/guides/auth/installed-apps), [refresh token 만료](https://developers.google.com/identity/protocols/oauth2#expiration), [대상과 테스트 사용자](https://support.google.com/cloud/answer/15549945).
 
 ### 영상마다
